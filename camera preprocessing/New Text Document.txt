@@ -1,0 +1,1 @@
+g++ camera_test.cpp -std=c++11 -o camera_tracker `pkg-config --cflags --libs opencv`

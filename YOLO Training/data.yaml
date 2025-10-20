@@ -1,0 +1,6 @@
+path: F:/yolo train 2/dataset  # đường dẫn tới folder chứa images/labels
+train: images/train
+val: images/val
+
+nc: 2
+names: ['1-line', '2-line']

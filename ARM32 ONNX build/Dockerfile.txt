@@ -1,0 +1,51 @@
+# Base: Ubuntu 16.04 Xenial (matches target Cyclone V SoC)
+FROM arm32v7/ubuntu:xenial
+ENV DEBIAN_FRONTEND=noninteractive
+WORKDIR /workspace
+
+# Install dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    build-essential git cmake wget curl unzip ca-certificates \
+    libssl-dev zlib1g-dev libbz2-dev liblzma-dev \
+    libffi-dev libreadline-dev libsqlite3-dev \
+    pkg-config automake autoconf libtool \
+    sudo apt-transport-https gnupg \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN apt-get update && apt-get install -y wget software-properties-common && \
+    wget https://cmake.org/files/v3.16/cmake-3.16.9.tar.gz && \
+    tar -zxvf cmake-3.16.9.tar.gz && cd cmake-3.16.9 && \
+    ./bootstrap && make -j$(nproc) && sudo make install && \
+    cd .. && rm -rf cmake-3.16.9*
+# --------------------------
+# Build Python 3.6 (skip PGO to save time)
+# --------------------------
+RUN cd /tmp && \
+    wget https://www.python.org/ftp/python/3.6.15/Python-3.6.15.tgz && \
+    tar -xzf Python-3.6.15.tgz && \
+    cd Python-3.6.15 && \
+    ./configure --prefix=/usr/local --enable-shared --disable-ipv6 --disable-optimizations && \
+    make -j$(nproc) && \
+    make install && \
+    ldconfig && \
+    cd / && rm -rf /tmp/Python-3.6.15*
+
+# Ensure pip is installed
+RUN curl -sS https://bootstrap.pypa.io/pip/3.6/get-pip.py | python3.6 && \
+    python3.6 -m pip install --upgrade "pip<21.0" setuptools wheel
+# --------------------------
+# Create non-root user (optional)
+# --------------------------
+RUN useradd -ms /bin/bash builder && chown builder:builder /workspace
+USER builder
+ENV HOME=/home/builder
+
+# Copy build script into container
+COPY --chown=builder:builder build-onnx-v1.8.0.sh /workspace/build-onnx-v1.8.0.sh
+RUN chmod +x /workspace/build-onnx-v1.8.0.sh
+
+# Default workdir and entrypoint
+WORKDIR /workspace
+ENTRYPOINT ["/bin/bash", "-lc"]
+
